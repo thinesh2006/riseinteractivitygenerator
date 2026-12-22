@@ -150,6 +150,44 @@ iframe.show{
   box-shadow:0 0 12px rgba(255,0,200,0.6);
   vertical-align:middle;
 }
+
+/* Login modal */
+.login-overlay{
+  position:fixed; inset:0; z-index:9999;
+  display:none; align-items:center; justify-content:center;
+  padding:20px; background:rgba(8,10,35,.72);
+  backdrop-filter:blur(8px);
+}
+.login-overlay.open{display:flex}
+.login-card{
+  width:min(100%,400px); padding:32px; border-radius:20px;
+  color:#202344; background:#fff;
+  box-shadow:0 24px 70px rgba(0,0,0,.35);
+}
+.login-card h2{font-size:25px;margin-bottom:8px}
+.login-card p{color:#68708a;font-size:14px;margin-bottom:22px}
+.login-card label{display:block;font-size:13px;font-weight:650;margin:14px 0 7px}
+.login-card input{
+  width:100%;padding:13px 14px;border:1px solid #d9dced;
+  border-radius:10px;font-size:15px;outline:none;
+}
+.login-card input:focus{border-color:#6c63ff;box-shadow:0 0 0 3px rgba(108,99,255,.13)}
+.login-actions{display:flex;gap:10px;margin-top:22px}
+.login-actions button{
+  flex:1;padding:12px;border:0;border-radius:10px;cursor:pointer;
+  font-size:14px;font-weight:650;
+}
+.login-submit{background:#6c63ff;color:#fff}
+.login-cancel{background:#eef0f7;color:#333}
+.login-error{display:none;color:#c62828!important;margin:12px 0 0!important}
+.login-error.show{display:block}
+@media(max-width:768px){
+  body{height:auto;min-height:100vh}
+  .sidebar{width:180px;min-height:100vh;padding:22px 12px}
+  .main{padding:14px;min-width:0}
+  .viewer{min-height:calc(100vh - 28px)}
+}
+
 </style>
 </head>
 
@@ -158,14 +196,31 @@ iframe.show{
 <div class="sidebar">
   <h2>Rise Interactivity<!--<span class="pro-badge">PRO</span>--></h2>
   
-<button data-page="Accordion" onclick="loadPage('pages/Accordion_Customize.html', this)">Accordion</button>
-<button data-page="Tab" onclick="loadPage('pages/Tab_Customize.html', this)">Tab</button>
-<button data-page="Flip" onclick="loadPage('pages/maintance.html', this)">Flip</button>
-<button data-page="Text-Entry" onclick="loadPage('pages/maintance.html', this)">Text Entry</button>
-<button data-page="Certificate" onclick="loadPage('pages/certificate-final.html', this)">Certificate</button>
+<button data-page="Accordion" onclick="requestPage('pages/Accordion_Customize.html', this)">Accordion</button>
+<button data-page="Tab" onclick="requestPage('pages/Tab_Customize.html', this)">Tab</button>
+<button data-page="Flip" onclick="requestPage('pages/maintance.html', this)">Flip</button>
+<button data-page="Text-Entry" onclick="requestPage('pages/maintance.html', this)">Text Entry</button>
+<button data-page="Certificate" onclick="requestPage('pages/certificate-final.html', this)">Certificate</button>
    <div class="signature" onclick="celebrate()">
     <span>Developed by Thinesh ❤️</span>
   </div>
+</div>
+
+
+<div class="login-overlay" id="loginOverlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form class="login-card" id="loginForm">
+    <h2 id="loginTitle">Welcome back</h2>
+    <p>Enter your login details to access this activity.</p>
+    <label for="loginUsername">Username</label>
+    <input id="loginUsername" name="username" type="text" autocomplete="username" required>
+    <label for="loginPassword">Password</label>
+    <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+    <p class="login-error" id="loginError" role="alert">Incorrect username or password. Please try again.</p>
+    <div class="login-actions">
+      <button class="login-cancel" type="button" onclick="closeLogin()">Cancel</button>
+      <button class="login-submit" type="submit">Login</button>
+    </div>
+  </form>
 </div>
 
 <div class="main">
@@ -175,29 +230,71 @@ iframe.show{
 </div>
 
 <script>
+// Demo credentials requested for this generator.
+const DEFAULT_USERNAME = "learning@123";
+const DEFAULT_PASSWORD = "learning@123";
+
+let pendingPage = null;
+let pendingButton = null;
+let isAuthenticated = false;
+
+function requestPage(page, btn){
+  pendingPage = page;
+  pendingButton = btn;
+  if(isAuthenticated){
+    loadPage(page, btn);
+    return;
+  }
+  const overlay = document.getElementById("loginOverlay");
+  document.getElementById("loginError").classList.remove("show");
+  document.getElementById("loginUsername").value = "";
+  document.getElementById("loginPassword").value = "";
+  overlay.classList.add("open");
+  document.getElementById("loginUsername").focus();
+}
+
+function closeLogin(){
+  document.getElementById("loginOverlay").classList.remove("open");
+  pendingPage = null;
+  pendingButton = null;
+}
+
+document.getElementById("loginForm").addEventListener("submit", function(event){
+  event.preventDefault();
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  if(username === DEFAULT_USERNAME && password === DEFAULT_PASSWORD){
+    isAuthenticated = true;
+    const page = pendingPage;
+    const btn = pendingButton;
+    closeLogin();
+    if(page) loadPage(page, btn);
+  }else{
+    document.getElementById("loginError").classList.add("show");
+  }
+});
+
+document.getElementById("loginOverlay").addEventListener("click", function(event){
+  if(event.target === this) closeLogin();
+});
+
 function loadPage(page, btn){
   const iframe = document.getElementById("frame");
 
-  // Remove active class from all buttons
   document.querySelectorAll(".sidebar button")
     .forEach(b => b.classList.remove("active"));
 
-  // Add active only if a button triggered it
-  if(btn){
-    btn.classList.add("active");
-  }
+  if(btn) btn.classList.add("active");
 
   iframe.classList.remove("show");
 
   setTimeout(() => {
+    iframe.onload = () => iframe.classList.add("show");
     iframe.src = page;
-    iframe.onload = () => {
-      iframe.classList.add("show");
-    }
   }, 200);
 }
 
-// Load welcome page automatically WITHOUT activating any button
+// Load the welcome page automatically without requiring login.
 window.onload = function(){
   loadPage('pages/welcome.html');
 };
